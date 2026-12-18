@@ -5,12 +5,16 @@ service cloud.firestore {
     function isAdmin() {
       return signedIn()
         && exists(/databases/$(database)/documents/usuarios/$(request.auth.uid))
-        && get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data.rol in ['admin', 'administrador'];
+        && get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data.rol
+          in ['admin', 'administrador'];
     }
-
-    match /usuarios/{uid} {
-      allow read: if signedIn() && request.auth.uid == uid;
-      allow write: if false;
+    function isPlayer() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/gcpr_usuarios/$(request.auth.uid));
+    }
+    function ownPlayer(playerId) {
+      return isPlayer()
+        && get(/databases/$(database)/documents/gcpr_usuarios/$(request.auth.uid)).data.playerId == playerId;
     }
 
     match /gcpr_jugadores/{playerId} {
@@ -18,15 +22,28 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
 
+    match /gcpr_usuarios/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow create, update, delete: if isAdmin();
+    }
+
     match /gcpr_publicaciones/{eventId} {
-      allow read: if signedIn() && resource.data.published == true || isAdmin();
+      allow read: if resource.data.published == true || isAdmin();
       allow create, update, delete: if isAdmin();
 
       match /respuestas/{uid} {
         allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
-        allow create, update: if signedIn() && request.auth.uid == uid
+        allow create, update: if isAdmin() || (
+          signedIn()
+          && request.auth.uid == uid
+          && isPlayer()
           && request.resource.data.keys().hasOnly(['answers', 'updatedAt'])
-          && request.resource.data.answers is map;
+          && request.resource.data.answers is map
+          && request.resource.data.answers.keys().hasOnly([
+            get(/databases/$(database)/documents/gcpr_usuarios/$(request.auth.uid)).data.playerId
+          ])
+          && request.resource.data.answers[get(/databases/$(database)/documents/gcpr_usuarios/$(request.auth.uid)).data.playerId] in ['si', 'no']
+        );
         allow delete: if isAdmin() || (signedIn() && request.auth.uid == uid);
       }
     }

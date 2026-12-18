@@ -30,3 +30,22 @@ Para desplegarla en un hosting estático, sirve `index.html` y `firebase-config.
 ## Escudo del club
 - El archivo escudo.png contiene el escudo facilitado y se muestra en la cabecera de la aplicación.
 - Mantén escudo.png en la misma carpeta que index.html al subir los archivos a GitHub.
+
+
+## Cuentas individuales de jugadores
+- En Administrador > Usuarios se crea una cuenta por jugador.
+- Cada cuenta necesita un correo electrónico único y una contraseña inicial de al menos 6 caracteres.
+- El jugador inicia sesión en la pestaña Benjamines con esos datos y solo ve su propia ficha para responder SÍ/NO.
+- La creación de cuentas utiliza una segunda instancia de Firebase Authentication para no cerrar la sesión del administrador.
+- Activa el proveedor Correo electrónico/contraseña en Firebase Authentication.
+- Las reglas Firestore de este ZIP están limitadas a las colecciones gcpr_ para evitar modificar las reglas de otras aplicaciones. Integra este bloque con las reglas ya existentes; no borres reglas de otras aplicaciones.
+- El administrador debe seguir teniendo su documento usuarios/{UID} con rol admin o administrador.
+
+
+## Acceso de jugadores por nombre
+- En Administrador > Usuarios, el administrador selecciona un jugador y asigna una contraseña (mínimo 6 caracteres).
+- El nombre del jugador se utiliza como usuario de acceso; no se solicita correo al administrador ni al jugador.
+- El jugador inicia sesión escribiendo su nombre exactamente como aparece en la plantilla y la contraseña que le ha facilitado el administrador.
+- El nombre de usuario se normaliza internamente (minúsculas, sin tildes; espacios convertidos en puntos). No se muestra ni se solicita un correo real.
+- Cada nombre de usuario debe ser único. Si hay dos jugadores con el mismo nombre, diferencia sus nombres en la plantilla para evitar conflictos.
+- Firebase Authentication usa internamente un identificador de correo técnico generado por la aplicación; no hace falta que el jugador tenga ni introduzca un correo electrónico.
