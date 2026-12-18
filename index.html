@@ -8,7 +8,7 @@
 :root{--yellow:#e2bb25;--dark:#171717;--muted:#6b7280;--line:#e5e7eb;--bg:#f4f5f7}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;color:#171717}
 header{background:#171717;color:white;padding:18px 16px 16px;border-bottom:5px solid var(--yellow)}
-.brand{max-width:980px;margin:auto;display:flex;align-items:center;gap:13px}.crest{width:48px;height:48px;border-radius:12px;background:var(--yellow);display:grid;place-items:center;color:#111;font-size:25px;font-weight:900}
+.brand{max-width:980px;margin:auto;display:flex;align-items:center;gap:13px}.crest{width:68px;height:68px;object-fit:contain;flex:0 0 68px;background:transparent;border-radius:0}
 h1{font-size:clamp(20px,4vw,27px);margin:0;letter-spacing:.2px}.sub{color:#d1d5db;font-size:12px;margin-top:3px}
 main{max-width:980px;margin:18px auto;padding:0 12px 40px}
 .tabs,.subtabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
@@ -38,7 +38,7 @@ button{font:inherit}.primary{background:#171717;color:white;border:0;border-radi
 </style>
 </head>
 <body>
-<header><div class="brand"><div class="crest">C</div><div><h1>Gestión CadistaPR</h1><div class="sub">ESCUELA CADISTA PR · BENJAMINES</div></div><div id="status">Conectando…</div></div></header>
+<header><div class="brand"><img class="crest" src="./escudo.png" alt="Escudo Escuela Cadista Puerto Real"><div><h1>Gestión CadistaPR</h1><div class="sub">ESCUELA CADISTA PR · BENJAMINES</div></div><div id="status">Conectando…</div></div></header>
 <main>
 <nav class="tabs">
 <button class="tab active" data-main="benjamines">Benjamines</button>

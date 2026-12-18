@@ -25,3 +25,8 @@ El proyecto ya conocido es `cadista-pr-senior`, y su aplicación web registrada 
 La aplicación no crea ni modifica usuarios administradores. Utiliza el usuario ya existente en Firebase Authentication. La publicación y plantilla se guardan en colecciones separadas `gcpr_jugadores` y `gcpr_publicaciones`, evitando mezclar datos con otras aplicaciones.
 
 Para desplegarla en un hosting estático, sirve `index.html` y `firebase-config.js` desde la misma carpeta. Se requiere conexión a Internet para Firebase.
+
+
+## Escudo del club
+- El archivo escudo.png contiene el escudo facilitado y se muestra en la cabecera de la aplicación.
+- Mantén escudo.png en la misma carpeta que index.html al subir los archivos a GitHub.
