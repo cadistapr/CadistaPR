@@ -1,0 +1,10 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Acceso abierto solicitado para que cualquier persona con el enlace
+    // pueda consultar y modificar jugadores, asistencias y convocatorias.
+    match /app/estado {
+      allow read, write: if true;
+    }
+  }
+}

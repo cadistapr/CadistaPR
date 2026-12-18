@@ -1,30 +1,27 @@
-# Gestión Escuela Cadista PR
-
-Aplicación web estática para gestionar jugadores, entrenamientos, asistencia y convocatorias.
+# ESCUELA CADISTA PR — azul, amarillo y sincronización Firebase
 
 ## Archivos
-- `index.html`: entrada de la aplicación.
-- `styles.css`: estilos adaptables a móvil y ordenador.
-- `app.js`: lógica y almacenamiento local.
-- `assets/escudo.png`: escudo original proporcionado, sin modificaciones.
-
-## Probar
-Descomprime el ZIP y abre `index.html` en un navegador moderno.
+- `index.html`, `app.js`, `styles.css`: aplicación web.
+- `assets/escudo.png`: escudo original adjuntado, sin modificar.
+- `firestore.rules`: reglas necesarias para sincronización.
 
 ## Publicar en GitHub Pages
-1. Crea un repositorio en GitHub.
-2. Sube todos los archivos y carpetas de este proyecto a la raíz del repositorio.
-3. Ve a **Settings → Pages**.
-4. En **Build and deployment**, selecciona **Deploy from a branch**.
-5. Elige la rama `main` y la carpeta `/ (root)`, y pulsa **Save**.
+Sube el contenido completo del ZIP a la raíz del repositorio, conservando la carpeta `assets`.
 
-## Funciones
-- Alta, edición y eliminación de jugadores.
-- Jugadores agrupados por posición; pueden tener varias posiciones.
-- Publicación de entrenamientos y convocatorias.
-- Respuestas Sí/No independientes para asistencia y convocatoria.
-- Panel del administrador con nombres y totales de Sí, No y pendientes.
-- Cierre y archivo de eventos conservando una copia de los nombres y respuestas.
+## Activar sincronización entre móviles
+La aplicación está conectada al proyecto Firebase `escuela-cadista-pr` y guarda el estado compartido en Firestore, documento `app/estado`.
 
-## Importante: almacenamiento
-Esta versión utiliza `localStorage`: los datos permanecen en el mismo navegador y dispositivo. No sincroniza entre distintos móviles ni cuentas. Para uso compartido real por administrador y jugadores hay que conectar una base de datos y añadir autenticación/permisos.
+En Firebase Console:
+1. Abre el proyecto `escuela-cadista-pr`.
+2. Entra en Firestore Database → Reglas.
+3. Sustituye las reglas por el contenido de `firestore.rules`.
+4. Pulsa **Publicar**.
+
+Estas reglas permiten leer y modificar los datos a cualquiera que tenga acceso a la aplicación. Es el modo abierto solicitado para este proyecto; no debe usarse si se necesita privacidad o control individual de permisos.
+
+## Funcionamiento
+- Al publicar una asistencia o convocatoria desde Administrador, aparece en la pestaña correspondiente de Benjamines.
+- En ambas pestañas aparecen todos los jugadores con botones Sí y No.
+- Administrador → Convocatoria incluye **Compartir por WhatsApp**, que prepara el mensaje con los jugadores que han marcado Sí.
+- Los cambios se sincronizan entre móviles mediante Firestore en tiempo real.
+- Se conserva una copia local como respaldo de carga inicial; la fuente compartida es Firestore.

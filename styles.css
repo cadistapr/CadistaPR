@@ -2,3 +2,6 @@
 /* Colores oficiales de la Escuela Cadista: azul y amarillo */
 :root{--club-blue:#123b78;--club-yellow:#ffdf32}
 header{border-bottom:5px solid var(--club-yellow)}
+
+.cloud-status{font-size:11px!important;margin-top:5px!important;color:#ffe36a;opacity:1!important}
+.cloud-status.connected{color:#d9f7df}
