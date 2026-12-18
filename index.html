@@ -1,3 +1,138 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102b4e"><title>Gestión Escuela Cadista PR</title><link rel="stylesheet" href="styles.css"></head><body><div class="app"><header><img src="./assets/escudo.png" alt="Escudo"><div><h1>Gestión Escuela Cadista PR</h1><p>Gestión de jugadores, asistencia y convocatorias</p><p id="firebaseStatus" class="cloud-status">Conectando con Firebase…</p></div></header><nav id="mainnav"><button class="active" data-main="admin">Administrador</button><button data-main="benjamines">Benjamines</button></nav><main id="content"></main><footer>Los jugadores, asistencias y convocatorias se sincronizan entre dispositivos mediante Firebase.</footer></div><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="app.js"></script></body></html>
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#d7ad18">
+<link rel="manifest" href="./manifest.webmanifest"><title>Gestión CadistaPR</title>
+<style>
+:root{--yellow:#e2bb25;--dark:#171717;--muted:#6b7280;--line:#e5e7eb;--bg:#f4f5f7}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;color:#171717}
+header{background:#171717;color:white;padding:18px 16px 16px;border-bottom:5px solid var(--yellow)}
+.brand{max-width:980px;margin:auto;display:flex;align-items:center;gap:13px}.crest{width:48px;height:48px;border-radius:12px;background:var(--yellow);display:grid;place-items:center;color:#111;font-size:25px;font-weight:900}
+h1{font-size:clamp(20px,4vw,27px);margin:0;letter-spacing:.2px}.sub{color:#d1d5db;font-size:12px;margin-top:3px}
+main{max-width:980px;margin:18px auto;padding:0 12px 40px}
+.tabs,.subtabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.tab,.subtab{border:1px solid var(--line);border-radius:12px;background:white;padding:12px 16px;font-weight:800;cursor:pointer}
+.tab.active,.subtab.active{background:var(--yellow);border-color:var(--yellow);color:#111}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 3px 14px #00000008}
+h2{font-size:19px;margin:0 0 12px}h3{font-size:16px;margin:0 0 10px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+label{display:block;font-size:13px;font-weight:750;margin-bottom:5px}
+input,select{width:100%;padding:11px 12px;border:1px solid #cfd3da;border-radius:10px;font:inherit;background:white}
+.field{margin-bottom:11px}.full{grid-column:1/-1}
+button{font:inherit}.primary{background:#171717;color:white;border:0;border-radius:10px;padding:11px 16px;font-weight:800;cursor:pointer}.primary:hover{background:#333}
+.secondary{background:white;border:1px solid #cfd3da;border-radius:10px;padding:9px 12px;font-weight:700;cursor:pointer}
+.danger{color:#b42318;border-color:#f1b8b4}.muted{color:var(--muted);font-size:13px}
+.player,.event,.vote-row{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:9px}
+.player{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.pname{font-weight:800}.pos{font-size:12px;color:var(--muted)}
+.event-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.event-meta{font-size:13px;color:#4b5563;margin:6px 0 10px}
+.vote-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.vote-actions{display:flex;gap:7px}.vote{padding:8px 13px;border:1px solid #cfd3da;border-radius:9px;background:white;font-weight:800;cursor:pointer}
+.vote.yes.selected{background:#dcfce7;border-color:#16a34a;color:#166534}.vote.no.selected{background:#fee2e2;border-color:#dc2626;color:#991b1b}
+.pill{display:inline-block;background:#f3f4f6;padding:4px 8px;border-radius:99px;font-size:11px;font-weight:800}
+.hidden{display:none!important}.notice{padding:11px;border-radius:10px;background:#fff8db;border:1px solid #f1df8d;font-size:13px;margin:10px 0}
+#status{font-size:12px;color:#d1d5db;margin-left:auto}
+@media(max-width:600px){.grid{grid-template-columns:1fr}.tab,.subtab{flex:1}.player{align-items:flex-start}}
+</style>
+</head>
+<body>
+<header><div class="brand"><div class="crest">C</div><div><h1>Gestión CadistaPR</h1><div class="sub">ESCUELA CADISTA PR · BENJAMINES</div></div><div id="status">Conectando…</div></div></header>
+<main>
+<nav class="tabs">
+<button class="tab active" data-main="benjamines">Benjamines</button>
+<button class="tab" data-main="admin">Administrador</button>
+</nav>
+<section id="benjamines">
+<div class="subtabs">
+<button class="subtab active" data-sub="convocatoria">Convocatoria</button>
+<button class="subtab" data-sub="entrenamiento">Asistencia a entrenamiento</button>
+</div>
+<div id="publicEvents"></div>
+</section>
+<section id="admin" class="hidden">
+<div id="loginPanel" class="panel">
+<h2>Acceso de administrador</h2>
+<p class="muted">Entra con el correo y la contraseña de administrador que ya tienes creados en Firebase Authentication.</p>
+<div class="grid">
+<div class="field"><label>Correo electrónico</label><input id="email" type="email" autocomplete="username"></div>
+<div class="field"><label>Contraseña</label><input id="password" type="password" autocomplete="current-password"></div>
+</div>
+<button class="primary" id="loginBtn">Entrar</button>
+<p id="loginError" class="muted"></p>
+</div>
+<div id="adminPanel" class="hidden">
+<div class="subtabs">
+<button class="subtab active" data-admin="jugadores">Jugadores</button>
+<button class="subtab" data-admin="asistencia">Asistencia</button>
+<button class="subtab" data-admin="convocatoria">Convocatoria</button>
+</div>
+<div id="adminPlayers">
+<div class="panel"><h2>Añadir jugador</h2>
+<div class="grid">
+<div class="field"><label>Nombre y apellidos</label><input id="playerName" placeholder="Nombre del jugador"></div>
+<div class="field"><label>Posición</label><select id="playerPosition"><option>Portero</option><option>Defensa</option><option>Centrocampista</option><option>Delantero</option></select></div>
+</div><button class="primary" id="addPlayer">Añadir jugador</button></div>
+<div class="panel"><h2>Plantilla de jugadores</h2><div id="playersList" class="muted">Cargando jugadores…</div></div>
+</div>
+<div id="adminEvent" class="hidden">
+<div class="panel"><h2 id="eventFormTitle">Publicar asistencia a entrenamiento</h2>
+<div class="grid">
+<div class="field"><label>Fecha</label><input id="eventDate" type="date"></div>
+<div class="field"><label>Hora</label><input id="eventTime" type="time"></div>
+<div class="field full"><label>Campo</label><input id="eventField" placeholder="Nombre del campo"></div>
+</div>
+<p class="muted">Se incluirán automáticamente todos los jugadores de la plantilla.</p>
+<button class="primary" id="publishBtn">Publicar</button>
+<p id="publishMsg" class="muted"></p>
+</div>
+<div class="panel"><h2>Publicaciones anteriores</h2><div id="adminEvents"></div></div>
+</div>
+<div class="panel"><button class="secondary danger" id="logoutBtn">Cerrar sesión</button></div>
+</div>
+</section>
+</main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, signInAnonymously, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, doc, addDoc, getDocs, getDoc, setDoc, deleteDoc, updateDoc, query, where, orderBy, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { firebaseConfig } from "./firebase-config.js";
+
+const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
+const $=id=>document.getElementById(id);
+let currentUser=null, isAdmin=false, currentAdminSection="jugadores", currentPublicType="convocatoria", unsubPlayers=null, unsubEvents=null, unsubVotes={};
+const playersCol=collection(db,"gcpr_jugadores"), eventsCol=collection(db,"gcpr_publicaciones");
+const fmtDate=s=>{if(!s)return "—";const [y,m,d]=s.split("-");return `${d}/${m}/${y}`};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function status(t){$("status").textContent=t}
+function showMain(which){document.querySelectorAll("[data-main]").forEach(b=>b.classList.toggle("active",b.dataset.main===which));$("benjamines").classList.toggle("hidden",which!=="benjamines");$("admin").classList.toggle("hidden",which!=="admin")}
+function showPublic(type){currentPublicType=type;document.querySelectorAll("[data-sub]").forEach(b=>b.classList.toggle("active",b.dataset.sub===type));renderPublic()}
+function showAdmin(section){currentAdminSection=section;document.querySelectorAll("[data-admin]").forEach(b=>b.classList.toggle("active",b.dataset.admin===section));$("adminPlayers").classList.toggle("hidden",section!=="jugadores");$("adminEvent").classList.toggle("hidden",section==="jugadores");if(section!=="jugadores"){$("eventFormTitle").textContent=section==="asistencia"?"Publicar asistencia a entrenamiento":"Publicar convocatoria";$("publishBtn").textContent=section==="asistencia"?"Publicar asistencia":"Publicar convocatoria";renderAdminEvents()}}
+document.querySelectorAll("[data-main]").forEach(b=>b.onclick=()=>showMain(b.dataset.main));
+document.querySelectorAll("[data-sub]").forEach(b=>b.onclick=()=>showPublic(b.dataset.sub));
+document.querySelectorAll("[data-admin]").forEach(b=>b.onclick=()=>showAdmin(b.dataset.admin));
+async function ensureAnonymous(){if(!auth.currentUser)await signInAnonymously(auth)}
+async function loadPlayers(){if(unsubPlayers)unsubPlayers();unsubPlayers=onSnapshot(query(playersCol,orderBy("name")),snap=>{const arr=snap.docs.map(d=>({id:d.id,...d.data()}));renderPlayers(arr);window.cachedPlayers=arr;},e=>console.error(e))}
+function renderPlayers(arr=window.cachedPlayers||[]){$("playersList").innerHTML=arr.length?arr.map(p=>`<div class="player"><div><div class="pname">${esc(p.name)}</div><div class="pos">${esc(p.position)}</div></div><button class="secondary danger" data-del="${p.id}">Eliminar</button></div>`).join(""):'<p class="muted">Todavía no hay jugadores.</p>';document.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{if(confirm("¿Eliminar este jugador de la plantilla?"))await deleteDoc(doc(playersCol,b.dataset.del))})}
+$("addPlayer").onclick=async()=>{const name=$("playerName").value.trim(),position=$("playerPosition").value;if(!name)return alert("Escribe el nombre del jugador.");try{await addDoc(playersCol,{name,position,createdAt:serverTimestamp()});$("playerName").value=""}catch(e){alert("No se pudo guardar: "+e.message)}};
+$("loginBtn").onclick=async()=>{ $("loginError").textContent="";try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value)}catch(e){$("loginError").textContent="No se pudo iniciar sesión. Comprueba el correo y la contraseña."}};
+$("logoutBtn").onclick=()=>signOut(auth);
+onAuthStateChanged(auth,async user=>{currentUser=user; if(!user){isAdmin=false;$("loginPanel").classList.remove("hidden");$("adminPanel").classList.add("hidden");status("Sin sesión");await ensureAnonymous();return}
+try{const profile=await getDoc(doc(db,"usuarios",user.uid));isAdmin=profile.exists()&&["admin","administrador"].includes(String(profile.data().rol||"").toLowerCase());}catch(e){isAdmin=false}
+if(isAdmin){$("loginPanel").classList.add("hidden");$("adminPanel").classList.remove("hidden");status("Administrador");loadPlayers()}else{if(user.isAnonymous){status("Benjamines")}else{status("Acceso no autorizado");await signOut(auth);return}}
+renderPublic();
+});
+$("publishBtn").onclick=async()=>{const date=$("eventDate").value,time=$("eventTime").value,field=$("eventField").value.trim();if(!date||!time||!field)return alert("Completa fecha, hora y campo.");const arr=window.cachedPlayers||[];if(!arr.length)return alert("Añade primero los jugadores.");try{await addDoc(eventsCol,{type:currentAdminSection,date,time,field,players:arr.map(p=>({id:p.id,name:p.name,position:p.position})),published:true,createdAt:serverTimestamp(),createdBy:currentUser.uid});$("publishMsg").textContent="Publicación realizada correctamente."; $("eventField").value="";renderAdminEvents()}catch(e){alert("No se pudo publicar: "+e.message)}};
+let eventsCache=[];
+function subscribeEvents(){if(unsubEvents)unsubEvents();unsubEvents=onSnapshot(query(eventsCol,where("published","==",true)),snap=>{eventsCache=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.time||"").localeCompare(a.time||""));renderPublic();renderAdminEvents()},e=>console.error(e))}
+async function renderPublic(){const items=eventsCache.filter(e=>e.type===currentPublicType);$("publicEvents").innerHTML=items.length?items.map(e=>`<article class="panel"><div class="event-head"><h2>${e.type==="convocatoria"?"Convocatoria":"Asistencia a entrenamiento"}</h2><span class="pill">${fmtDate(e.date)}</span></div><div class="event-meta">🕒 ${esc(e.time)} · 📍 ${esc(e.field)}</div><div id="roster-${e.id}">${(e.players||[]).map(p=>`<div class="vote-row"><div><b>${esc(p.name)}</b><div class="pos">${esc(p.position||"")}</div></div><div class="vote-actions"><button class="vote yes" data-vote="si" data-event="${e.id}" data-player="${p.id}">SÍ</button><button class="vote no" data-vote="no" data-event="${e.id}" data-player="${p.id}">NO</button></div></div>`).join("")}</div></article>`).join(""):'<div class="panel"><p class="muted">Todavía no hay publicaciones.</p></div>';
+document.querySelectorAll("[data-vote]").forEach(b=>b.onclick=()=>castVote(b.dataset.event,b.dataset.player,b.dataset.vote));
+items.forEach(e=>watchVotes(e));
+}
+function watchVotes(e){const path=collection(db,"gcpr_publicaciones",e.id,"respuestas");if(unsubVotes[e.id])unsubVotes[e.id]();unsubVotes[e.id]=onSnapshot(path,snap=>{const own=snap.docs.find(d=>d.id===auth.currentUser?.uid);const val=own?.data()?.answers||{};document.querySelectorAll(`[data-event="${e.id}"]`).forEach(b=>b.classList.toggle("selected",val[b.dataset.player]===b.dataset.vote));});}
+async function castVote(eventId,playerId,value){try{if(!auth.currentUser)await ensureAnonymous();const ref=doc(db,"gcpr_publicaciones",eventId,"respuestas",auth.currentUser.uid);const snap=await getDoc(ref);const answers=snap.exists()?(snap.data().answers||{}):{};answers[playerId]=value;await setDoc(ref,{answers,updatedAt:serverTimestamp()},{merge:true})}catch(e){alert("No se pudo guardar la respuesta. "+e.message)}}
+function renderAdminEvents(){const items=eventsCache.filter(e=>e.type===currentAdminSection);$("adminEvents").innerHTML=items.length?items.map(e=>`<div class="event"><div class="event-head"><b>${e.type==="convocatoria"?"Convocatoria":"Entrenamiento"} · ${fmtDate(e.date)}</b><button class="secondary danger" data-unpublish="${e.id}">Retirar</button></div><div class="event-meta">${esc(e.time)} · ${esc(e.field)} · ${(e.players||[]).length} jugadores</div><div id="summary-${e.id}" class="muted">Respuestas disponibles en la vista Benjamines.</div></div>`).join(""):'<p class="muted">No hay publicaciones anteriores.</p>';document.querySelectorAll("[data-unpublish]").forEach(b=>b.onclick=async()=>{if(confirm("¿Retirar esta publicación de Benjamines?"))await updateDoc(doc(eventsCol,b.dataset.unpublish),{published:false})})}
+subscribeEvents();
+</script>
+</body></html>

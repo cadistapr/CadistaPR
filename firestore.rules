@@ -1,10 +1,34 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Acceso abierto solicitado para que cualquier persona con el enlace
-    // pueda consultar y modificar jugadores, asistencias y convocatorias.
-    match /app/estado {
-      allow read, write: if true;
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/usuarios/$(request.auth.uid))
+        && get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data.rol in ['admin', 'administrador'];
+    }
+
+    match /usuarios/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    match /gcpr_jugadores/{playerId} {
+      allow read: if signedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /gcpr_publicaciones/{eventId} {
+      allow read: if signedIn() && resource.data.published == true || isAdmin();
+      allow create, update, delete: if isAdmin();
+
+      match /respuestas/{uid} {
+        allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+        allow create, update: if signedIn() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['answers', 'updatedAt'])
+          && request.resource.data.answers is map;
+        allow delete: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      }
     }
   }
 }

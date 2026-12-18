@@ -1,0 +1,9 @@
+{
+  "name": "Gestión CadistaPR",
+  "short_name": "CadistaPR",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f4f5f7",
+  "theme_color": "#171717",
+  "icons": []
+}
