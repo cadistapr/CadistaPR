@@ -25,7 +25,7 @@ try{s=normalize(JSON.parse(localStorage.getItem(K)))}catch{s=blank()}
 let main="admin",tab="players",ben="attendance",editPlayer=null,editEvent=null,benEvent=null;
 const root=document.getElementById("content"),pos=["Portero","Defensa","Mediocentro","Delantero"];
 const statusEl=document.getElementById("firebaseStatus");
-let db=null,cloudReady=false,applyingRemote=false;
+let db=null,cloudReady=false,applyingRemote=false,dirtyBeforeSync=false,saveQueue=Promise.resolve();
 const setStatus=(msg,ok=false)=>{if(statusEl){statusEl.textContent=msg;statusEl.classList.toggle("connected",ok)}};
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const sorted=a=>[...a].sort((x,y)=>String(x.name||"").localeCompare(String(y.name||""),"es"));
@@ -33,8 +33,11 @@ const answer=(t,e,p)=>s.answers[t]?.[e]?.[p]||"";
 const label=t=>t==="attendance"?"Asistencia":"Convocatoria";
 function save(){
  localStorage.setItem(K,JSON.stringify(s));
- if(db&&cloudReady&&!applyingRemote){
-  db.collection("app").doc("estado").set(s).catch(err=>{
+ if(applyingRemote)return;
+ if(db&&!cloudReady){dirtyBeforeSync=true;return;}
+ if(db&&cloudReady){
+  const payload=JSON.parse(JSON.stringify(s));
+  saveQueue=saveQueue.then(()=>db.collection("app").doc("estado").set(payload)).catch(err=>{
    console.error(err);setStatus("Error al guardar en Firebase: "+(err.code||err.message),false);
   });
  }
@@ -78,10 +81,11 @@ function eventView(t){
 }
 function history(t){return s.archived[t].length?s.archived[t].slice().reverse().map(e=>card(e,t,true)).join(""):'<div class="empty">Todavía no hay eventos cerrados.</div>'}
 function benView(t){
- const es=s.active[t].filter(e=>e.published!==false);
- if(!es.length)return '<div class="empty">El administrador todavía no ha publicado ninguna '+(t==="attendance"?"asistencia":"convocatoria")+'.</div>';
+ // Solo se muestran aquí los eventos que el administrador ha publicado.
+ const es=(Array.isArray(s.active?.[t])?s.active[t]:[]).filter(e=>e && e.id && e.published!==false);
+ if(!es.length)return `<section class="panel"><div class="empty">El administrador todavía no ha publicado ninguna ${t==="attendance"?"asistencia":"convocatoria"}.</div><p class="muted">Cuando se publique desde Administrador → ${label(t)}, aparecerá aquí automáticamente.</p></section>`;
  const e=es.find(x=>x.id===benEvent)||es[0];benEvent=e.id;
- const published=t==="callup"?`<section class="panel"><h3>Convocados por el administrador</h3><p class="muted">Jugadores que han respondido Sí en esta convocatoria.</p>${e.publishedSnapshot?.length?e.publishedSnapshot.map(p=>`<div class="person"><b>${esc(p.name)}</b><span class="yes selected">Convocado</span></div>`).join(""):'<div class="muted">Aún no hay respuestas Sí publicadas. El administrador puede compartir la convocatoria por WhatsApp.</div>'}</section>`:"";
+ const published=`<section class="panel"><h3>${t==="attendance"?"Asistencia publicada":"Convocatoria publicada"}</h3><p class="muted">Publicada por el administrador. Todos los jugadores pueden indicar Sí o No.</p></section>`;
  return `${published}<section class="panel"><b>${esc(e.title||label(t))}</b><div class="muted">${esc(e.date)} · ${esc(e.time)} · ${esc(e.place||e.field)}</div>
  ${es.length>1?`<div class="field"><label>Seleccionar publicación</label><select id="choose">${es.map(x=>`<option value="${x.id}" ${x.id===e.id?"selected":""}>${esc(x.title||label(t))} · ${x.date||""}</option>`).join("")}</select></div>`:""}
  <p class="muted">Todos los jugadores aparecen aquí. Marca Sí o No.</p>
@@ -121,7 +125,7 @@ document.addEventListener("submit",ev=>{
  }
  if(ev.target.id==="ef"){
   ev.preventDefault();const f=new FormData(ev.target),t=ev.target.dataset.type,id=f.get("id");
-  const e={id:id||crypto.randomUUID(),title:f.get("title").trim(),date:f.get("date"),time:f.get("time"),published:true,[t==="attendance"?"place":"field"]:f.get(t==="attendance"?"place":"field").trim()};
+  const e={id:id||crypto.randomUUID(),title:f.get("title").trim(),date:f.get("date"),time:f.get("time"),published:true,publishedAt:Date.now(),[t==="attendance"?"place":"field"]:f.get(t==="attendance"?"place":"field").trim()};
   if(id){const i=s.active[t].findIndex(x=>x.id===id);s.active[t][i]={...s.active[t][i],...e}}
   else{s.active[t].push(e);s.answers[t][e.id]={}}
   editEvent=null;benEvent=e.id;save();render();
@@ -136,10 +140,15 @@ try{
   setStatus("Conectando con Firebase…");
   db.collection("app").doc("estado").onSnapshot(doc=>{
    if(doc.exists){
-    applyingRemote=true;s=normalize(doc.data());localStorage.setItem(K,JSON.stringify(s));applyingRemote=false;cloudReady=true;
-    setStatus("✓ Firebase conectado · datos compartidos en tiempo real",true);render();
+    if(dirtyBeforeSync){
+     const local=normalize(s);cloudReady=true;dirtyBeforeSync=false;
+     db.collection("app").doc("estado").set(local).then(()=>{setStatus("✓ Firebase conectado · publicaciones sincronizadas",true);render()}).catch(err=>{cloudReady=false;setStatus("Error Firebase: "+(err.code||err.message))});
+    }else{
+     applyingRemote=true;s=normalize(doc.data());localStorage.setItem(K,JSON.stringify(s));applyingRemote=false;cloudReady=true;
+     setStatus("✓ Firebase conectado · datos compartidos en tiempo real",true);render();
+    }
    }else if(!cloudReady){
-    const legacy=normalize(s);cloudReady=true;
+    const legacy=normalize(s);cloudReady=true;dirtyBeforeSync=false;
     db.collection("app").doc("estado").set(legacy).then(()=>setStatus("✓ Firebase conectado · datos compartidos",true)).catch(err=>{cloudReady=false;setStatus("Error Firebase: "+(err.code||err.message));});
    }
   },err=>{cloudReady=false;setStatus("Error de Firebase: "+(err.code||err.message));console.error(err)});
